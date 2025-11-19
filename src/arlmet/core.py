@@ -466,7 +466,7 @@ class DataRecord:
         da = da.expand_dims(("time", "level"))
 
         # Get derived level coordinates
-        z_coords = self.recordset.vertical_axis.calculate_coords()
+        z_coords = self.recordset.vertical_axis.calculate_coords(surface=self.recordset.surface)
         level = self.level
         height = z_coords["height"][level]
         # height_agl = coords['height_agl'][level]
@@ -681,6 +681,13 @@ class RecordSet(RecordCollection):
         Get the surface associated with this RecordSet.
         """
         return Surface(terrain=self._sfc_terrain, pressure=self._sfc_pressure)
+    
+    @property
+    def vertical_axis(self) -> VerticalAxis:
+        """
+        Get the vertical axis associated with this RecordSet.
+        """
+        return self.file._vaxis
 
     def _create_datarecord(
         self,
@@ -923,6 +930,10 @@ class File(RecordCollection):
             # Set grid when reading the first index record
             if self._grid is None:
                 self._grid = index.grid
+
+            # Set vertical axis if not set
+            if self._vaxis is None and hasattr(index, "vertical_flag") and hasattr(index, "heights"):
+                self._vaxis = VerticalAxis(flag=index.vertical_flag, heights=index.heights)
 
             # Create a RecordSet for this index record (time)
             rs = self._create_recordset(
