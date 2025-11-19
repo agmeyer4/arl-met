@@ -466,12 +466,12 @@ class IndexRecord:
     @property
     def grid(self) -> Grid:
         """
-        Create a Grid3D object based on the index record's grid parameters.
+        Create a Grid object based on the index record's grid parameters.
 
         Returns
         -------
-        Grid3D
-            The constructed Grid3D object.
+        Grid
+            The constructed Grid object.
         """
         # Build projection
         proj = Projection(
@@ -492,3 +492,15 @@ class IndexRecord:
             nx=self.total_nx,
             ny=self.total_ny,
         )
+
+    @property
+    def heights(self) -> list[float]:
+        """
+        Get a list of heights for each vertical level.
+
+        Returns
+        -------
+        list[float]
+            List of heights for each level.
+        """
+        return [lvl.height for lvl in self.levels]
