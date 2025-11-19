@@ -571,7 +571,7 @@ class VerticalAxis:
             #"height_msl": zmsl,
         }
 
-        if pres is not None:
+        if pres3d is not None:
             coords["pressure"] = pres3d
 
         return coords
