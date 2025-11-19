@@ -441,7 +441,7 @@ class Surface:
             Terrain height data array or None if not available.
         """
         if self._terrain is not None:
-            return np.asarray(self._terrain)
+            return np.asarray(self._terrain.data) #get the data from the terrain (DataRecord) object
         return None
 
     @property
@@ -455,7 +455,7 @@ class Surface:
             Surface pressure data array or None if not available.
         """
         if self._pressure is not None:
-            return np.asarray(self._pressure)
+            return np.asarray(self._pressure.data) #get the data from the pressure (DataRecord) object
         return None
 
 
@@ -538,7 +538,8 @@ class VerticalAxis:
 
         # Calculate coordinates based on vertical axis type
         if self.coord_system == "sigma":
-            pres = self.offset + (surface.pressure - self.offset) * heights  # 2D
+            heights3d = heights[:, np.newaxis, np.newaxis]  # 3D
+            pres3d = self.offset + (surface.pressure[np.newaxis, :, :] - self.offset) * heights3d    #3D
         elif self.coord_system == "pressure":
             pres = heights  # 1D
         elif self.coord_system == "terrain":
@@ -554,24 +555,24 @@ class VerticalAxis:
                 f"Vertical coordinate system '{self.coord_system}' not implemented."
             )
 
-        if zagl is None:
-            if pres is None:
-                raise ValueError(
-                    "Either pressure or height above ground level must be calculated."
-                )
-            zmsl = self._p_to_z(pres)
-            zagl = zmsl - surface.terrain  # 2D
-        else:
-            zmsl = zagl + surface.terrain  # 2D
+        # if zagl is None:
+        #     if pres is None:
+        #         raise ValueError(
+        #             "Either pressure or height above ground level must be calculated."
+        #         )
+        #     zmsl = self._p_to_z(pres)
+        #     zagl = zmsl - surface.terrain  # 2D
+        # else:
+        #     zmsl = zagl + surface.terrain  # 2D
 
         coords = {
             "height": heights,
-            "height_agl": zagl,
-            "height_msl": zmsl,
+            #"height_agl": zagl,
+            #"height_msl": zmsl,
         }
 
         if pres is not None:
-            coords["pressure"] = pres
+            coords["pressure"] = pres3d
 
         return coords
 
