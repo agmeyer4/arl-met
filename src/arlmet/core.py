@@ -466,21 +466,28 @@ class DataRecord:
         da = da.expand_dims(("time", "level"))
 
         # Get derived level coordinates
-        z_coords = self.recordset.vertical_axis.calculate_coords(surface=self.recordset.surface)
         level = self.level
+        z_coords = self.recordset.compute_vertical_coords() 
         height = z_coords["height"][level]
         # height_agl = coords['height_agl'][level]
         # height_msl = coords['height_msl'][level]
 
-        # Add time and level coordinates
-        da = da.assign_coords(
+        # extract the 2d pressure slice if available
+        if 'pressure' in z_coords:
+            pressure_slice = z_coords['pressure'][level] #shape (ny, nx)
+
+        # Create time and level coordinates
+        coords = dict(
             time=[self.time],
             forecast=("time", [self.forecast]),
             level=[level],
-            height=("level", [height]),
-            # height_agl=('level', [height_agl]),
-            # height_msl=('level', [height_msl]),
+            height=("level", [height])
         )
+
+        if 'pressure' in z_coords:
+            coords['pressure'] = (self.grid.dims, pressure_slice)
+
+        da = da.assign_coords(coords)
 
         # Sort on dims
         # da = da.sortby(da.dims)
@@ -653,6 +660,7 @@ class RecordSet(RecordCollection):
 
         self._sfc_terrain: DataRecord | None = None
         self._sfc_pressure: DataRecord | None = None
+        self._z_coords: dict[str, Any] | None = None  # Cached vertical coordinates
 
         # Initialize the base class
         super().__init__()
@@ -688,6 +696,20 @@ class RecordSet(RecordCollection):
         Get the vertical axis associated with this RecordSet.
         """
         return self.file._vaxis
+
+    def compute_vertical_coords(self) -> dict[str, Any]:
+        """
+        Compute vertical coordinates for this RecordSet based on its vertical axis
+        and surface data. Only called when needed.
+
+        Returns
+        -------
+        dict
+            A dictionary of vertical coordinate arrays.
+        """
+        if self._z_coords is None:
+            self._z_coords = self.vertical_axis.calculate_coords(surface=self.surface)
+        return self._z_coords
 
     def _create_datarecord(
         self,
