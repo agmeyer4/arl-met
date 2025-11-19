@@ -472,10 +472,6 @@ class DataRecord:
         # height_agl = coords['height_agl'][level]
         # height_msl = coords['height_msl'][level]
 
-        # extract the 2d pressure slice if available
-        if 'pressure' in z_coords:
-            pressure_slice = z_coords['pressure'][level] #shape (ny, nx)
-
         # Create time and level coordinates
         coords = dict(
             time=[self.time],
@@ -484,8 +480,24 @@ class DataRecord:
             height=("level", [height])
         )
 
+        # extract the 2d pressure slice if available
         if 'pressure' in z_coords:
-            coords['pressure'] = (self.grid.dims, pressure_slice)
+            pressure_2d = z_coords["pressure"][level] # (y,x)
+
+            #expand to 4d with time and level dims
+            pressure_4d = pressure_2d[np.newaxis, np.newaxis, :, :]  # (1,1,y,x)
+
+            #make an xarray DataArray with correct dims and coords
+            coords["pressure"] = xr.DataArray(
+                data=pressure_4d,
+                dims=("time", "level") + self.grid.dims,
+                coords={
+                    "time": [self.time],
+                    "level": [level],
+                    "y": da.coords["y"],
+                    "x": da.coords["x"],
+                }
+            )
 
         da = da.assign_coords(coords)
 
